@@ -1,0 +1,57 @@
+// Core Client & Config
+export { FeedpleSDK } from "./client/FeedpleSDK.js";
+export { FeedpleConfig, FeedpleConfigOptions } from "./client/config.js";
+
+// Auth & Policy
+export { Identity, IdentityOptions } from "./auth/identity.js";
+export { PolicyEngine } from "./auth/policy.js";
+
+// Database Adapters
+export {
+  FeedpleDbAdapter,
+  EngineType,
+  TableDetail,
+  ColumnDetail,
+  ForeignKeyDetail,
+  IndexDetail,
+  UniqueConstraintDetail,
+} from "./db/adapter.js";
+export { PgAdapter, PgQueryable } from "./db/pg.js";
+export { MysqlAdapter, MysqlQueryable } from "./db/mysql.js";
+export { SqliteAdapter, SqliteQueryable } from "./db/sqlite.js";
+
+// Schema Services
+export { getSchema } from "./schema/inspector.js";
+export {
+  sortObjectKeys,
+  normalizeSchema,
+  generateSchemaHash,
+  shouldSyncSchema,
+} from "./schema/normalizer.js";
+export { filterSensitiveColumns, SENSITIVE_COLUMNS } from "./schema/sensitive.js";
+
+// IR & SQL Compiler
+export { buildQueryFromIr } from "./ir/builder.js";
+export {
+  IrPayload,
+  IrField,
+  IrJoin,
+  IrFilter,
+  IrFilterGroup,
+  IrMultiSourceRelation,
+  CompiledQuery,
+} from "./ir/types.js";
+export { SQLCompiler } from "./compiler/SQLCompiler.js";
+
+// WebSocket Protocol
+export { FeedpleWebSocket, FeedpleWebSocketOptions, IrHandler } from "./websocket/FeedpleWebSocket.js";
+export { makeMessage, WebSocketMessage } from "./websocket/messages.js";
+
+// Serialization & Errors
+export { safeReplacer, safeStringify } from "./serialization/json.js";
+export {
+  FeedpleError,
+  AuthError,
+  IrExecutionError,
+  SchemaSyncError,
+} from "./errors/errors.js";
