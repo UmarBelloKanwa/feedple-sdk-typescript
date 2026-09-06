@@ -1,6 +1,6 @@
 {
   "name": "feedple-sdk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Official Feedple SDK for Node.js / TypeScript with full database bridge, schema sync, and IR execution capabilities.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
