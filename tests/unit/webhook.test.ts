@@ -108,3 +108,54 @@ describe("WebhookBridge via sdk.handleWebhook", () => {
     }
   });
 });
+
+describe("input robustness", () => {
+  const mk = () => new FeedpleSDK({ apiKey: "k", db: makeSqlite().adapter, identity: { allTables: true }, transport: "webhook", webhookSecret: SECRET, logger: () => {} });
+
+  it("a parsed (non-raw) body is rejected with 400, never thrown", async () => {
+    const obj = { request_id: "r", ir: {} };
+    const r = await mk().handleWebhook(obj as any, { "x-feedple-signature": sign(JSON.stringify(obj)) });
+    expect(r.status_code).toBe(400);
+    expect(r.body.code).toBe("INVALID_BODY");
+    expect(verifySignature(obj as any, sign("x"), SECRET).valid).toBe(false);
+  });
+  it("undefined headers / header values don't throw", async () => {
+    expect((await mk().handleWebhook("{}", undefined as any)).status_code).toBe(401);
+    expect((await mk().handleWebhook("{}", { "x-feedple-signature": undefined })).status_code).toBe(401);
+  });
+  it("timestamps must be plain digits (no hex / float / signs)", () => {
+    for (const t of ["0x10", "1.7e9", "-5", "+5", "5 5"]) {
+      expect(verifySignature("x", `t=${t},v1=aa`, SECRET).reason).toMatch(/Invalid timestamp/);
+    }
+  });
+});
+
+describe("count semantics", () => {
+  const mk = () => new FeedpleSDK({ apiKey: "k", db: makeSqlite().adapter, identity: { allTables: true }, transport: "webhook", logger: () => {} });
+  const one = { column: "id", operator: "eq", value: 1 };
+
+  it("one row of one numeric column is NOT a count", async () => {
+    const r = await mk().executeIr({ operation: "query", table: "users", fields: [{ column: "id" }], filters: [one] });
+    expect(r.rows).toEqual([{ id: 1 }]);
+    expect(r.count).toBe(1); // used to report 1 only by luck; id=2 reported 2
+    const r2 = await mk().executeIr({ operation: "query", table: "users", fields: [{ column: "id" }], filters: [{ column: "id", operator: "eq", value: 2 }] });
+    expect(r2.count).toBe(1);
+  });
+  it("a numeric-looking string column is not a count either", async () => {
+    const { adapter, exec } = makeSqlite();
+    exec("CREATE TABLE zips (z TEXT); INSERT INTO zips VALUES ('12345')");
+    const s = new FeedpleSDK({ apiKey: "k", db: adapter, identity: { allTables: true }, transport: "webhook", logger: () => {} });
+    expect((await s.executeIr({ operation: "query", table: "zips", fields: [{ column: "z" }] })).count).toBe(1);
+  });
+  it("a lone COUNT reports its value", async () => {
+    const s = mk();
+    expect((await s.executeIr({ operation: "query", table: "users", fields: [{ column: "id", expression: "count" }] })).count).toBe(2);
+    expect((await s.executeIr({ operation: "query", table: "users", fields: [{ column: "COUNT(*)" }] })).count).toBe(2);
+  });
+  it("COUNT with GROUP BY, or SUM, is just the row count", async () => {
+    const s = mk();
+    const g = await s.executeIr({ operation: "query", table: "users", fields: [{ column: "id", expression: "count" }], group_by: ["name"], filters: [one] });
+    expect(g.count).toBe(1);
+    expect((await s.executeIr({ operation: "query", table: "users", fields: [{ column: "id", expression: "sum" }] })).count).toBe(1);
+  });
+});

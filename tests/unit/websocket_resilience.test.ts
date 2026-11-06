@@ -217,3 +217,27 @@ describe("SDK websocket transport end-to-end", () => {
     await expect(bad.connect()).rejects.toThrow(/could not connect to the database: no db/);
   });
 });
+
+describe("lifecycle edge cases", () => {
+  it("connect() can be called again after close() and still reconnects on drops", async () => {
+    const sessions: Array<string | null> = [];
+    const url = await server((ws, n) => ws.on("message", (raw: any) => {
+      const m = JSON.parse(raw);
+      if (m.type === "auth.request") { sessions.push(m.payload.session_id); ack(ws, `s${n}`); if (n === 2) setTimeout(() => ws.close(1012), 100); }
+    }));
+    const c = client(url);
+    await c.connect();
+    await c.close();
+    await c.connect();
+    expect(await until(() => sessions.length === 3, 8000)).toBe(true); // 2nd connect was dropped, then retried
+  }, 15_000);
+
+  it("calling connect() twice does not open two sockets", async () => {
+    let conns = 0;
+    const url = await server((ws) => { conns++; ws.on("message", (raw: any) => { if (JSON.parse(raw).type === "auth.request") ack(ws); }); });
+    const c = client(url);
+    await Promise.all([c.connect(), c.connect()]);
+    await sleep(200);
+    expect(conns).toBe(1);
+  });
+});

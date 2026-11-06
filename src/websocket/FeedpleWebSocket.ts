@@ -107,6 +107,7 @@ export class FeedpleWebSocket {
    * or `maxRetries` is exhausted. Transient failures are retried in the background.
    */
   public connect(): Promise<void> {
+    if (this.ws && !this.stopRequested) return this.waitUntilAuthenticated(); // already connecting/connected
     this.stopRequested = false;
     this.retryCount = 0;
     return new Promise<void>((resolve, reject) => {
@@ -461,7 +462,6 @@ export class FeedpleWebSocket {
   /** Close the connection gracefully (code 1000) and stop all reconnect activity. */
   public async close(): Promise<void> {
     this.stopRequested = true;
-    this.reconnectEnabled = false;
     this.stopHeartbeat();
     this.clearAuthTimer();
     this.clearReconnectTimer();

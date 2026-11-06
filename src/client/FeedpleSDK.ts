@@ -25,6 +25,16 @@ export interface IrResult {
   duration_ms: number;
 }
 
+/** True for `SELECT COUNT(...)` with exactly one field and no GROUP BY. */
+export function isScalarCountQuery(ir: Record<string, any>): boolean {
+  const groupBy = Array.isArray(ir.group_by) ? ir.group_by : ir.group_by ? [ir.group_by] : [];
+  if (groupBy.some((g: unknown) => String(g).trim() !== "")) return false;
+  if (!Array.isArray(ir.fields) || ir.fields.length !== 1) return false;
+  const f = ir.fields[0] ?? {};
+  if (f.expression !== undefined && f.expression !== null && String(f.expression).toLowerCase().includes("count")) return true;
+  return typeof f.column === "string" && /^\s*COUNT\s*\(/i.test(f.column);
+}
+
 export class FeedpleSDK {
   public readonly config: FeedpleConfig;
   public readonly policy: PolicyEngine;
@@ -97,15 +107,16 @@ export class FeedpleSDK {
     }
     const durationMs = Date.now() - start;
 
-    // A single-row, single-column numeric result is an aggregate scalar (COUNT(*) etc.):
-    // report its value as the count, not the number of rows (always 1).
+    // Only a lone COUNT aggregate (no GROUP BY) is a scalar: report its value as the count.
+    // Any other single-row result (e.g. SELECT id ... LIMIT 1) has count = rows.length, never
+    // the column's value.
     let count = rows.length;
-    if (count === 1 && rows[0] && typeof rows[0] === "object") {
+    if (count === 1 && isScalarCountQuery(ir) && rows[0] && typeof rows[0] === "object") {
       const vals = Object.values(rows[0]);
       if (vals.length === 1) {
         const v = vals[0];
-        const n = typeof v === "bigint" ? Number(v) : typeof v === "string" && /^-?\d+$/.test(v) ? Number(v) : v;
-        if (typeof n === "number" && Number.isFinite(n) && Number.isInteger(n)) count = n;
+        const n = typeof v === "bigint" ? Number(v) : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;
+        if (typeof n === "number" && Number.isSafeInteger(n) && n >= 0) count = n;
       }
     }
 

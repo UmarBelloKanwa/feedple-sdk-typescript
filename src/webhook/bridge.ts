@@ -36,6 +36,14 @@ export function verifySignature(
   tolerance = 300,
   now: number = Math.floor(Date.now() / 1000)
 ): SignatureResult {
+  if (typeof rawBody !== "string" && !Buffer.isBuffer(rawBody)) {
+    return {
+      valid: false,
+      reason: "rawBody must be the exact raw request body (string or Buffer), not a parsed object",
+      timestamp: null,
+    };
+  }
+
   const candidates = Array.isArray(secret) ? secret : typeof secret === "string" ? secret.split(",") : [];
   const secrets = candidates.map((s) => String(s).trim()).filter((s) => s !== "");
 
@@ -49,8 +57,8 @@ export function verifySignature(
   }
   if (!("t" in parts) || !("v1" in parts)) return { valid: false, reason: "Malformed X-Feedple-Signature header", timestamp: null };
 
-  const timestamp = Number(parts.t);
-  if (parts.t === "" || !Number.isFinite(timestamp)) {
+  const timestamp = /^\d{1,15}$/.test(parts.t) ? Number(parts.t) : NaN;
+  if (!Number.isFinite(timestamp)) {
     return { valid: false, reason: "Invalid timestamp in signature header", timestamp: null };
   }
   const ts = Math.trunc(timestamp);
@@ -97,6 +105,14 @@ export class WebhookBridge {
 
   /** Process a raw webhook request. Returns `{status_code, body}`; serialise body with safeStringify. */
   public async handle(rawBody: string | Buffer, headers: Record<string, any>): Promise<BridgeResponse> {
+    if (typeof rawBody !== "string" && !Buffer.isBuffer(rawBody)) {
+      // e.g. express.json() already parsed the body: the signature can only be checked on raw bytes.
+      this.host.log?.("error", "Feedple Bridge: handleWebhook() needs the raw body (string/Buffer); got a parsed object. Use express.raw()/a raw-body parser.");
+      return {
+        status_code: 400,
+        body: { status: "error", code: "INVALID_BODY", reason: "Webhook body must be passed as the raw string/Buffer, not a parsed object", request_id: null },
+      };
+    }
     const signatureHeader = header(headers, "x-feedple-signature");
     const requestIdHeader = header(headers, "x-feedple-request-id");
     const log = (l: "debug" | "info" | "warn" | "error", m: string) => this.host.log?.(l, m);
