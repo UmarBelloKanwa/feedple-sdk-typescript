@@ -60,7 +60,7 @@ describe("buildQueryFromIr", () => {
     };
 
     const res = buildQueryFromIr(ir, "mysql");
-    expect(res.sql).toBe('SELECT "users".* FROM "users" WHERE "role" IN (?, ?)');
+    expect(res.sql).toBe('SELECT `users`.* FROM `users` WHERE `role` IN (?, ?)');
     expect(res.params).toEqual(["admin", "editor"]);
   });
 

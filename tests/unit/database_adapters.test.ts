@@ -83,7 +83,7 @@ describe("Multi-Database Support (PostgreSQL, MySQL, SQLite, Custom)", () => {
       filters: [{ column: "id", operator: "eq", value: 100 }],
     };
     const compiled = buildQueryFromIr(ir, mysqlAdapter.engineType);
-    expect(compiled.sql).toBe('SELECT "orders".* FROM "orders" WHERE "id" = ?');
+    expect(compiled.sql).toBe('SELECT `orders`.* FROM `orders` WHERE `id` = ?');
 
     const result = await mysqlAdapter.query(compiled.sql, compiled.params);
     expect(result).toEqual([{ id: 100, total: 250 }]);

@@ -1,5 +1,5 @@
 // Core Client & Config
-export { FeedpleSDK } from "./client/FeedpleSDK.js";
+export { FeedpleSDK, SchemaSyncResult, IrResult } from "./client/FeedpleSDK.js";
 export { FeedpleConfig, FeedpleConfigOptions } from "./client/config.js";
 
 // Auth & Policy
@@ -43,8 +43,32 @@ export {
 } from "./ir/types.js";
 export { SQLCompiler } from "./compiler/SQLCompiler.js";
 
+// Webhook transport
+export { WebhookBridge, verifySignature, SignatureResult, BridgeResponse } from "./webhook/bridge.js";
+
+// Environment / transport detection & HTTP config
+export {
+  getDefaultTransport,
+  detectAppUrl,
+  detectWebhookUrl,
+  isDevelopment,
+  isProduction,
+  isWebhookReachable,
+  TransportMode,
+} from "./env/environment.js";
+export {
+  getApiBaseUrl,
+  getWsUrl,
+  resolveCaBundle,
+  isSslVerificationEnabled,
+  FEEDPLE_API_BASE_URL,
+  FEEDPLE_WS_URL,
+  DEFAULT_BRIDGE_PATH,
+} from "./http/request.js";
+export { SDK_VERSION } from "./version.js";
+
 // WebSocket Protocol
-export { FeedpleWebSocket, FeedpleWebSocketOptions, IrHandler } from "./websocket/FeedpleWebSocket.js";
+export { FeedpleWebSocket, FeedpleWebSocketOptions, IrHandler, LogFn, LogLevel, shouldStopOnAuthError } from "./websocket/FeedpleWebSocket.js";
 export { makeMessage, WebSocketMessage } from "./websocket/messages.js";
 
 // Serialization & Errors

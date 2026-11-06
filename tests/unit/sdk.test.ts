@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import * as http from "node:http";
 import { WebSocketServer } from "ws";
 import { FeedpleSDK } from "../../src/client/FeedpleSDK.js";
 import { FeedpleDbAdapter, TableDetail } from "../../src/db/adapter.js";
@@ -96,38 +97,57 @@ describe("FeedpleSDK End-to-End Client", () => {
     wss.close();
   });
 
-  it("connects, inspects schema, filters sensitive password column, and sends schema messages over WebSocket", async () => {
-    const db = new MemoryDbAdapter();
-    const sdk = new FeedpleSDK({
-      apiKey: "sk_live_test_key_123",
-      db,
-      identity: { allowedTables: ["users", "orders"], allTables: false },
-      wsUrl: `ws://127.0.0.1:${serverPort}`,
-      autoSync: false,
-      reconnectEnabled: false,
+  it("connects over WebSocket, syncs the schema over HTTP (password stripped), and sends only status messages on the socket", async () => {
+    const posts: Array<{ url: string; auth: string | undefined; body: any }> = [];
+    const api = http.createServer((req, res) => {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        posts.push({ url: req.url!, auth: req.headers.authorization, body: JSON.parse(raw) });
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ status: "success", schema_version: 1 }));
+      });
     });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    const apiPort = (api.address() as any).port;
+    process.env.FEEDPLE_API_BASE_URL = `http://127.0.0.1:${apiPort}/api/v1`;
 
-    await sdk.connect();
-    await sdk.syncSchema();
+    try {
+      const db = new MemoryDbAdapter();
+      const sdk = new FeedpleSDK({
+        apiKey: "sk_live_test_key_123",
+        db,
+        identity: { allowedTables: ["users", "orders"], allTables: false },
+        wsUrl: `ws://127.0.0.1:${serverPort}`,
+        transport: "websocket",
+        autoSync: false,
+        reconnectEnabled: false,
+        logger: () => {},
+      });
 
-    // Allow WebSocket messages to be received by mock server
-    await new Promise((resolve) => setTimeout(resolve, 50));
+      await sdk.connect();
+      await sdk.syncSchema();
+      await sdk.syncSchema(); // second call: unchanged locally -> status over WS, no 2nd POST
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
-    const types = sentMessages.map((m) => m.type);
-    expect(types).toContain("auth.request");
-    expect(types).toContain("schema.inspecting");
-    expect(types).toContain("schema.started");
-    expect(types).toContain("schema.progress");
-    expect(types).toContain("schema.data");
-    expect(types).toContain("schema.completed");
+      const types = sentMessages.map((m) => m.type);
+      expect(types).toContain("auth.request");
+      expect(types).toContain("schema.inspecting");
+      expect(types).toContain("schema.unchanged");
+      // Schema never travels over the socket any more
+      expect(types).not.toContain("schema.data");
 
-    // Verify password column was stripped from schema.data
-    const schemaDataMsg = sentMessages.find((m) => m.type === "schema.data");
-    expect(schemaDataMsg).toBeDefined();
-    const userColumns = schemaDataMsg.payload.data.users.columns;
-    const pwdCol = userColumns.find((c: any) => c.name === "password");
-    expect(pwdCol).toBeUndefined();
+      expect(posts).toHaveLength(1);
+      expect(posts[0].url).toBe("/api/v1/tenants/schema");
+      expect(posts[0].auth).toBe("Bearer sk_live_test_key_123");
+      expect(posts[0].body.transport_mode).toBe("websocket");
+      const userColumns = posts[0].body.schema.users.columns;
+      expect(userColumns.find((c: any) => c.name === "password")).toBeUndefined();
 
-    await sdk.close();
+      await sdk.close();
+    } finally {
+      delete process.env.FEEDPLE_API_BASE_URL;
+      await new Promise((r) => api.close(r));
+    }
   });
 });
