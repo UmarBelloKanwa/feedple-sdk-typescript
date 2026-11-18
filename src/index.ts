@@ -1,5 +1,6 @@
 // Core Client & Config
-export { FeedpleSDK, SchemaSyncResult, IrResult } from "./client/FeedpleSDK.js";
+export { FeedpleSDK, SchemaSyncResult, IrResult, IR_VERSION } from "./client/FeedpleSDK.js";
+export { createWidgetToken, CreateWidgetTokenOptions } from "./auth/widgetToken.js";
 export { FeedpleConfig, FeedpleConfigOptions } from "./client/config.js";
 
 // Auth & Policy
@@ -39,6 +40,11 @@ export {
   IrFilter,
   IrFilterGroup,
   IrMultiSourceRelation,
+  IrGroupKey,
+  IrRelationAggregate,
+  IrRelationAggregateItem,
+  IrThenAggregate,
+  IrThenAggregateReducer,
   CompiledQuery,
 } from "./ir/types.js";
 export { SQLCompiler } from "./compiler/SQLCompiler.js";

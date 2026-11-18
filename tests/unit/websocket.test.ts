@@ -120,6 +120,7 @@ describe("FeedpleWebSocket Integration", () => {
       rows: [{ id: 1, name: "Alice" }],
       count: 1,
       duration_ms: 5,
+      ir_version: 2,
     });
 
     await client.close();

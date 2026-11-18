@@ -166,6 +166,7 @@ export class WebhookBridge {
           rows: result.rows,
           count: result.count,
           duration_ms: result.duration_ms,
+          ir_version: 2,
           request_id: requestId,
         },
       };

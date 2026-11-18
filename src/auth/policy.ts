@@ -40,6 +40,15 @@ export class PolicyEngine {
       }
     }
 
+    // IR v2: relation aggregate tables pass the same allowed-table check as joins.
+    if (Array.isArray(ir.relation_aggregates)) {
+      for (const rel of ir.relation_aggregates) {
+        if (rel && typeof rel.table === "string" && rel.table !== "") {
+          tables.push(rel.table);
+        }
+      }
+    }
+
     for (const table of tables) {
       if (table !== "" && !this.canAccessTable(table)) {
         throw new IrExecutionError(`Access denied to table: ${table}`);

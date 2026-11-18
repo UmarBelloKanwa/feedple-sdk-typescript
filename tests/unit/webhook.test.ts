@@ -70,6 +70,7 @@ describe("WebhookBridge via sdk.handleWebhook", () => {
     expect(r.body.request_id).toBe("r1");
     expect(r.body.rows[0].name).toBe("Alice");
     expect(r.body.data).toEqual(r.body.rows);
+    expect(r.body.ir_version).toBe(2);
   });
   it("reports an aggregate scalar as the count, not the row count", async () => {
     const ir = { operation: "query", table: "users", fields: [{ column: "id", expression: "count", alias: "n" }] };

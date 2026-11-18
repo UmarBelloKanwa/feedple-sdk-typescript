@@ -23,7 +23,12 @@ export interface IrResult {
   rows: any[];
   count: number;
   duration_ms: number;
+  /** IR capability advertised to the backend on every result (contract: IR v2). */
+  ir_version: number;
 }
+
+/** IR version implemented by this SDK; included in every IR result payload. */
+export const IR_VERSION = 2;
 
 /** True for `SELECT COUNT(...)` with exactly one field and no GROUP BY. */
 export function isScalarCountQuery(ir: Record<string, any>): boolean {
@@ -120,7 +125,7 @@ export class FeedpleSDK {
       }
     }
 
-    return { rows, count, duration_ms: durationMs };
+    return { rows, count, duration_ms: durationMs, ir_version: IR_VERSION };
   }
 
   /** Build a SQLCompiler for raw-SQL validation. Prefer IR-based queries. */

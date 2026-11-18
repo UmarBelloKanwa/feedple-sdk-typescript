@@ -33,6 +33,7 @@ export type IrHandler = (ir: Record<string, any>) => Promise<{
   rows: any[];
   count: number;
   duration_ms: number;
+  ir_version?: number;
 }>;
 
 /**
@@ -330,7 +331,11 @@ export class FeedpleWebSocket {
       if (!this.irHandler) throw new Error("No IR handler registered");
       const res = await this.irHandler(message.payload.ir);
       this.sendRaw(
-        makeMessage("ir.result", { request_id: requestId, rows: res.rows, count: res.count, duration_ms: res.duration_ms }, this.sessionId)
+        makeMessage(
+          "ir.result",
+          { request_id: requestId, rows: res.rows, count: res.count, duration_ms: res.duration_ms, ir_version: 2 },
+          this.sessionId
+        )
       );
     } catch (err: any) {
       this.logger("error", `Feedple: IR execution failed (request_id=${requestId}): ${err?.message ?? err}`);
