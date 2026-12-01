@@ -47,7 +47,7 @@ npm publish
 # 6. Optional Git commit and tag
 if [ -d .git ]; then
     echo "🏷️ Creating Git commit and tag..."
-    git add package.json package-lock.json
+    git add package.json package-lock.json src/version.ts
     git commit -m "release: v$VERSION" || true
     git tag "v$VERSION" || true
 fi

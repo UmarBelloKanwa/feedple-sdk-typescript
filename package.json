@@ -20,7 +20,9 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "version": "node scripts/sync-version.mjs",
+    "sync-version": "node scripts/sync-version.mjs"
   },
   "keywords": [
     "feedple",

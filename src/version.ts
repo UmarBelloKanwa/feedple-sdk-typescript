@@ -1,2 +1,2 @@
-/** Keep in sync with package.json (enforced by a unit test). */
+/** Generated from package.json by scripts/sync-version.mjs (runs on `npm version`). Do not edit by hand. */
 export const SDK_VERSION = "1.2.0";
