@@ -17,6 +17,14 @@ echo "=========================================="
 echo "🚀 Starting Feedple TypeScript SDK Release"
 echo "=========================================="
 
+# 0. Fail fast BEFORE touching any version: publishing needs an npm login (`npm login`).
+if ! NPM_USER=$(npm whoami 2>/dev/null) || [ -z "$NPM_USER" ]; then
+    echo "❌ Not logged in to npm. Run 'npm login' first, then re-run ./release.sh."
+    echo "   (Nothing was changed: no version bump, no tests, no publish.)"
+    exit 1
+fi
+echo "👤 npm user: $NPM_USER"
+
 # 1. Determine version bump type (default: patch)
 BUMP_TYPE="${1:-patch}"
 
